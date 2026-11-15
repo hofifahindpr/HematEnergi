@@ -74,4 +74,9 @@ public class CatatanListrik {
         System.out.println("Total pemakaian : " + hitungTotalKwh() + " kWh");
         System.out.println("Total estimasi  : " + Peralatan.formatRupiah(hitungTotalBiaya()));
     }
+    
+    // Mengembalikan salinan daftar supaya list asli tetap aman (encapsulation)
+    public ArrayList<Peralatan> getDaftarPeralatan() {
+        return new ArrayList<>(daftarPeralatan);
+    }
 }
