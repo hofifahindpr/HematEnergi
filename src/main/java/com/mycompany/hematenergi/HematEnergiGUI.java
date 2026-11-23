@@ -171,8 +171,7 @@ public class HematEnergiGUI extends Application {
         });
 
         TableColumn<Peralatan, String> kolomDaya = buatKolomTeks("Daya", "sel-biasa", p ->
-                (p instanceof PeralatanDayaBesar)
-                        ? ((PeralatanDayaBesar) p).getDayaWatt() + " Watt" : "-");
+                p.getDayaWatt() + " Watt");
         kolomDaya.setPrefWidth(90);
 
         TableColumn<Peralatan, String> kolomKwh = buatKolomTeks("Pemakaian", "sel-tebal", p ->
@@ -353,7 +352,7 @@ public class HematEnergiGUI extends Application {
         if (watt >= BATAS_DAYA_BESAR) {
             peralatan = new PeralatanDayaBesar(nama, kwh, watt);
         } else {
-            peralatan = new Peralatan(nama, kwh);
+            peralatan = new Peralatan(nama, kwh, watt);
         }
         catatan.tambahPeralatan(peralatan);
 

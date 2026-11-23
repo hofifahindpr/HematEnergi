@@ -10,21 +10,9 @@ package com.mycompany.hematenergi;
  */
 // "extends" artinya class ini mewarisi Peralatan
 public class PeralatanDayaBesar extends Peralatan {
-    private int dayaWatt; // atribut tambahan khusus subclass
 
     public PeralatanDayaBesar(String namaPeralatan, double pemakaianKwh, int dayaWatt) {
-        super(namaPeralatan, pemakaianKwh); // memanggil constructor superclass
-        this.dayaWatt = dayaWatt;
-    }
-
-    public int getDayaWatt() {
-        return dayaWatt;
-    }
-
-    public void setDayaWatt(int dayaWatt) {
-        if (dayaWatt > 0) {
-            this.dayaWatt = dayaWatt;
-        }
+        super(namaPeralatan, pemakaianKwh, dayaWatt); // daya sekarang disimpan di superclass
     }
 
     // Override: mengganti isi method milik superclass
@@ -33,11 +21,10 @@ public class PeralatanDayaBesar extends Peralatan {
         return "Peralatan Daya Besar";
     }
 
-    // Override: memakai tampilan superclass, lalu menambah info khusus
+    // Override: memakai tampilan superclass, lalu menambah catatan khusus
     @Override
     public void tampilkanInfo(double tarifPerKwh) {
         super.tampilkanInfo(tarifPerKwh);
-        System.out.println("Daya      : " + dayaWatt + " Watt");
         System.out.println("Catatan   : Peralatan ini tergolong boros, gunakan seperlunya.");
     }
 }

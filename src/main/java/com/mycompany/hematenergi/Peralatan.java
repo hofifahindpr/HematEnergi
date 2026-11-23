@@ -14,11 +14,12 @@ public class Peralatan {
     // Encapsulation: atribut dibuat private
     private String namaPeralatan;
     private double pemakaianKwh;
+    private int dayaWatt;
 
-    // Constructor: dipanggil saat membuat object dengan "new"
-    public Peralatan(String namaPeralatan, double pemakaianKwh) {
+    public Peralatan(String namaPeralatan, double pemakaianKwh, int dayaWatt) {
         this.namaPeralatan = namaPeralatan;
         this.pemakaianKwh = pemakaianKwh;
+        this.dayaWatt = dayaWatt;
     }
 
     // Getter dan setter
@@ -39,6 +40,16 @@ public class Peralatan {
             this.pemakaianKwh = pemakaianKwh;
         }
     }
+    
+    public int getDayaWatt() {
+        return dayaWatt;
+    }
+
+    public void setDayaWatt(int dayaWatt) {
+        if (dayaWatt > 0) {
+            this.dayaWatt = dayaWatt;
+        }
+    }    
 
     // Method ini akan di-override oleh subclass
     public String getKategori() {
@@ -55,6 +66,7 @@ public class Peralatan {
         System.out.println("Peralatan : " + namaPeralatan);
         System.out.println("Kategori  : " + getKategori());
         System.out.println("Pemakaian : " + pemakaianKwh + " kWh");
+        System.out.println("Daya      : " + dayaWatt + " Watt");
         System.out.println("Biaya     : " + formatRupiah(hitungBiaya(tarifPerKwh)));
     }
 
