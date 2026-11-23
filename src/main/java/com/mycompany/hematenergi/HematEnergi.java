@@ -58,7 +58,7 @@ public class HematEnergi {
         if (watt >= BATAS_DAYA_BESAR) {
             peralatan = new PeralatanDayaBesar(nama, kwh, watt);
         } else {
-            peralatan = new Peralatan(nama, kwh);
+            peralatan = new Peralatan(nama, kwh, watt);  
         }
 
         catatan.tambahPeralatan(peralatan);
