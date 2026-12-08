@@ -4,6 +4,10 @@
  */
 package com.mycompany.hematenergi;
 
+import com.mycompany.hematenergi.model.PenyimpananData;
+import com.mycompany.hematenergi.model.CatatanListrik;
+import com.mycompany.hematenergi.model.Peralatan;
+import com.mycompany.hematenergi.model.Pengguna;
 import java.io.IOException;
 import java.util.function.Function;
 import javafx.application.Application;
@@ -30,6 +34,7 @@ import javafx.scene.layout.VBox;
 import java.util.Optional;
 import javafx.scene.control.ButtonType;
 import javafx.stage.Stage;
+import com.mycompany.hematenergi.controller.HematEnergiController;
 
 public class HematEnergiGUI extends Application {
 
@@ -156,6 +161,8 @@ public class HematEnergiGUI extends Application {
                 prosesMasuk(usernameField, passwordField);
             }
         });
+        
+        
 
         VBox kartu = new VBox(12, judulKartu, form, aksiButton, modeButton);
         kartu.getStyleClass().add("kartu");
@@ -174,23 +181,31 @@ public class HematEnergiGUI extends Application {
     private void prosesMasuk(TextField usernameField, PasswordField passwordField) {
         String username = usernameField.getText().trim();
         String password = passwordField.getText();
-        if (username.isEmpty() || password.isEmpty()) {
-            tampilkanAlert(Alert.AlertType.WARNING, "Kolom kosong", "Username dan password harus diisi.");
-            return;
-        }
+
         try {
-            CatatanListrik dimuat = PenyimpananData.muat(username);
-            // Pesan sengaja sama untuk username salah dan password salah
-            if (dimuat == null || !dimuat.getPengguna().cekPassword(password)) {
-                tampilkanAlert(Alert.AlertType.ERROR, "Gagal masuk", "Username atau password salah.");
+            boolean berhasil = controller.login(username, password);
+
+            if (!berhasil) {
+                tampilkanAlert(
+                    Alert.AlertType.ERROR,
+                    "Gagal masuk",
+                    "Username atau password salah."
+                );
                 passwordField.clear();
                 return;
             }
-            catatan = dimuat;
+
+            catatan = controller.getCatatan();
+
         } catch (IOException ex) {
-            tampilkanAlert(Alert.AlertType.ERROR, "Gagal membaca data", ex.getMessage());
+            tampilkanAlert(
+                Alert.AlertType.ERROR,
+                "Gagal membaca data",
+                ex.getMessage()
+            );
             return;
         }
+
         tampilkanUtama();
     }
 
@@ -224,38 +239,56 @@ public class HematEnergiGUI extends Application {
         if (batas < 0) {
             return;
         }
-        if (PenyimpananData.adaAkun(username)) {
-            tampilkanAlert(Alert.AlertType.WARNING, "Username dipakai",
-                    "Username \"" + username + "\" sudah terdaftar. Pilih username lain.");
-            return;
-        }
 
-        CatatanListrik baru = new CatatanListrik(new Pengguna(username, tarif, passwordField.getText()));
-        baru.getPengguna().setBatasDayaBesar(batas);
-        try {
-            PenyimpananData.simpan(baru);
-        } catch (IOException ex) {
-            tampilkanAlert(Alert.AlertType.ERROR, "Gagal menyimpan akun", ex.getMessage());
-            return;
-        }
-        catatan = baru;
-        tampilkanUtama();
+    try {
+        catatan = controller.daftar(
+            username,
+            passwordField.getText(),
+            tarif,
+            batas
+        );
+
+    } catch (IllegalArgumentException ex) {
+        tampilkanAlert(
+            Alert.AlertType.WARNING,
+            "Username dipakai",
+            ex.getMessage()
+        );
+        return;
+
+    } catch (IOException ex) {
+        tampilkanAlert(
+            Alert.AlertType.ERROR,
+            "Gagal menyimpan akun",
+            ex.getMessage()
+        );
+        return;
+    }
+
+    tampilkanUtama();
+    
     }
 
     // Data sudah tersimpan tiap perubahan, jadi keluar cukup kembali ke layar login
     private void keluar() {
         dataTabel.clear();
+        controller.logout();
+        catatan = null;
         tampilkanLogin();
     }
 
     // Menyimpan data pengguna yang sedang login ke file
     private boolean simpanKeFile() {
         try {
-            PenyimpananData.simpan(catatan);
+            controller.simpan();
             return true;
+
         } catch (IOException ex) {
-            tampilkanAlert(Alert.AlertType.ERROR, "Gagal menyimpan data",
-                    "Perubahan belum tersimpan ke file:\n" + ex.getMessage());
+            tampilkanAlert(
+                Alert.AlertType.ERROR,
+                "Gagal menyimpan data",
+                "Perubahan belum tersimpan:\n" + ex.getMessage()
+            );
             return false;
         }
     }
@@ -542,8 +575,8 @@ public class HematEnergiGUI extends Application {
         if (batas < 0) {
             return;
         }
-        catatan.getPengguna().setTarifPerKwh(tarif);
-        catatan.ubahBatasDayaBesar(batas);
+        controller.ubahPengaturan(tarif, batas);
+
         if (simpanKeFile()) {
             perbaruiStatus();
             perbaruiTampilan();
@@ -566,21 +599,44 @@ public class HematEnergiGUI extends Application {
             return;
         }
 
-        Peralatan peralatan = Peralatan.buat(nama, kwh, (int) daya,
-                catatan.getPengguna().getBatasDayaBesar());
-        catatan.tambahPeralatan(peralatan);
-        simpanKeFile();
+        try {
+            controller.tambahPeralatan(
+                nama, (int) daya, kwh
+            );
 
-        double biaya = peralatan.hitungBiaya(catatan.getPengguna().getTarifPerKwh());
-        tampilkanAlert(Alert.AlertType.INFORMATION, "Data berhasil ditambahkan",
+            if (!simpanKeFile()) {
+                return;
+            }
+
+        } catch (IllegalArgumentException ex) {
+            tampilkanAlert(
+                Alert.AlertType.WARNING,
+                "Data tidak valid",
+                ex.getMessage()
+            );
+            return;
+        }
+
+        Peralatan peralatan = catatan.getDaftarPeralatan()
+                .get(catatan.getDaftarPeralatan().size() - 1);
+
+        double biaya = peralatan.hitungBiaya(
+                catatan.getPengguna().getTarifPerKwh()
+        );
+
+        tampilkanAlert(
+                Alert.AlertType.INFORMATION,
+                "Data berhasil ditambahkan",
                 peralatan.getNamaPeralatan() + " (" + peralatan.getKategori() + ")\n"
-                + "Estimasi biaya: " + Peralatan.formatRupiah(biaya));
+                + "Estimasi biaya: " + Peralatan.formatRupiah(biaya)
+        );
 
         namaAlatField.clear();
         dayaField.clear();
         kwhField.clear();
         perbaruiTampilan();
     }
+
     
     // Menghapus satu baris setelah pengguna mengonfirmasi
     private void hapusBaris(Peralatan p) {
@@ -590,12 +646,18 @@ public class HematEnergiGUI extends Application {
         konfirmasi.setContentText("Hapus data \"" + p.getNamaPeralatan() + "\"?");
 
         Optional<ButtonType> jawaban = konfirmasi.showAndWait();
+        
         if (jawaban.isPresent() && jawaban.get() == ButtonType.OK) {
-            // nomor data = posisi di daftar asli + 1 (tetap benar walau sedang dicari)
-            catatan.hapusPeralatan(dataTabel.indexOf(p) + 1);
-            simpanKeFile();
+            // Hapus data melalui Controller
+            controller.hapusPeralatan(dataTabel.indexOf(p) + 1);
+
+            if (!simpanKeFile()) {
+                return;
+            }
+
             perbaruiTampilan();
         }
+
     }    
 
     // Memperbarui isi tabel dan total di layar
@@ -637,4 +699,7 @@ public class HematEnergiGUI extends Application {
         alert.setContentText(pesan);
         alert.showAndWait();
     }
+    
+    private final HematEnergiController controller =
+        new HematEnergiController();
 }

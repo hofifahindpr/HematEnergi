@@ -1,4 +1,4 @@
-package com.mycompany.hematenergi;
+package com.mycompany.hematenergi.model;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -29,33 +29,15 @@ public class PenyimpananData {
     }
 
     public static void simpan(CatatanListrik catatan) throws IOException {
+        if (catatan == null || catatan.getPengguna() == null) {
+            throw new IllegalArgumentException(
+                "Data pengguna tidak boleh kosong."
+            );
+        }
+
         Pengguna pengguna = catatan.getPengguna();
-        Properties p = new Properties();
-        p.setProperty("nama", pengguna.getNama());
-        p.setProperty("salt", pengguna.getSalt());
-        p.setProperty("hash", pengguna.getHashPassword());
-        p.setProperty("tarif", String.valueOf(pengguna.getTarifPerKwh()));
-        p.setProperty("batas", String.valueOf(pengguna.getBatasDayaBesar()));
-
-        int i = 0;
-        for (Peralatan alat : catatan.getDaftarPeralatan()) {
-            p.setProperty("alat." + i + ".nama", alat.getNamaPeralatan());
-            p.setProperty("alat." + i + ".watt", String.valueOf(alat.getDayaWatt()));
-            p.setProperty("alat." + i + ".kwh", String.valueOf(alat.getPemakaianKwh()));
-            i++;
-        }
-        p.setProperty("jumlah", String.valueOf(i));
-
-        Files.createDirectories(FOLDER);
-        Path tujuan = fileUntuk(pengguna.getNama());
-        // Tulis ke file sementara dulu, supaya data lama tidak rusak kalau gagal di tengah
-        Path sementara = tujuan.resolveSibling(tujuan.getFileName() + ".tmp");
-        try (Writer w = Files.newBufferedWriter(sementara, StandardCharsets.UTF_8)) {
-            p.store(w, "HematEnergi");
-        }
-        Files.move(sementara, tujuan, StandardCopyOption.REPLACE_EXISTING);
     }
-
+    
     // null kalau akun tidak ada
     public static CatatanListrik muat(String username) throws IOException {
         Path file = fileUntuk(username);

@@ -2,7 +2,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-package com.mycompany.hematenergi;
+package com.mycompany.hematenergi.model;
 
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -28,10 +28,18 @@ public class Pengguna {
 
     // Dipakai versi terminal (tanpa login)
     public Pengguna(String nama, double tarifPerKwh) {
+        if (nama == null || nama.trim().isEmpty()) {
+            throw new IllegalArgumentException("Nama pengguna tidak boleh kosong.");
+        }
+
+        if (!Double.isFinite(tarifPerKwh) || tarifPerKwh <= 0) {
+            throw new IllegalArgumentException("Tarif harus lebih dari 0.");
+        }
+
         this.nama = nama;
         this.tarifPerKwh = tarifPerKwh;
     }
-
+    
     // Akun baru: password langsung di-hash
     public Pengguna(String nama, double tarifPerKwh, String password) {
         this(nama, tarifPerKwh);
@@ -89,9 +97,13 @@ public class Pengguna {
     }
 
     public void setBatasDayaBesar(int batasDayaBesar) {
-        if (batasDayaBesar > 0) {
-            this.batasDayaBesar = batasDayaBesar;
+        if (batasDayaBesar <= 0) {
+            throw new IllegalArgumentException(
+                "Batas daya harus lebih dari 0."
+            );
         }
+
+        this.batasDayaBesar = batasDayaBesar;
     }
 
     public double getTarifPerKwh() {
@@ -99,8 +111,12 @@ public class Pengguna {
     }
 
     public void setTarifPerKwh(double tarifPerKwh) {
-        if (tarifPerKwh > 0) {
-            this.tarifPerKwh = tarifPerKwh;
+        if (!Double.isFinite(tarifPerKwh) || tarifPerKwh <= 0) {
+            throw new IllegalArgumentException(
+                "Tarif harus lebih dari 0."
+            );
         }
+
+        this.tarifPerKwh = tarifPerKwh;
     }
 }

@@ -2,12 +2,13 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-package com.mycompany.hematenergi;
+package com.mycompany.hematenergi.model;
 
 /**
  *
  * @author Hofifah
  */
+
 import java.util.ArrayList;
 
 public class CatatanListrik {
@@ -15,6 +16,10 @@ public class CatatanListrik {
     private ArrayList<Peralatan> daftarPeralatan; // riwayat pencatatan
 
     public CatatanListrik(Pengguna pengguna) {
+        if (pengguna == null) {
+            throw new IllegalArgumentException("Data pengguna tidak boleh kosong.");
+        }
+
         this.pengguna = pengguna;
         this.daftarPeralatan = new ArrayList<>();
     }
@@ -29,6 +34,10 @@ public class CatatanListrik {
 
     // Bisa menerima Peralatan maupun PeralatanDayaBesar
     public void tambahPeralatan(Peralatan peralatan) {
+        if (peralatan == null) {
+            throw new IllegalArgumentException("Data peralatan tidak boleh kosong.");
+        }
+
         daftarPeralatan.add(peralatan);
     }
     
@@ -43,12 +52,23 @@ public class CatatanListrik {
 
     // Mengubah batas daya besar, lalu menentukan ulang jenis semua peralatan
     public void ubahBatasDayaBesar(int batas) {
-        pengguna.setBatasDayaBesar(batas);
-        ArrayList<Peralatan> baru = new ArrayList<>();
-        for (Peralatan p : daftarPeralatan) {
-            baru.add(Peralatan.buat(p.getNamaPeralatan(), p.getPemakaianKwh(),
-                    p.getDayaWatt(), pengguna.getBatasDayaBesar()));
+        if (batas <= 0) {
+            throw new IllegalArgumentException("Batas daya harus lebih dari 0.");
         }
+
+        pengguna.setBatasDayaBesar(batas);
+
+        ArrayList<Peralatan> baru = new ArrayList<>();
+
+        for (Peralatan p : daftarPeralatan) {
+            baru.add(Peralatan.buat(
+                p.getNamaPeralatan(),
+                p.getPemakaianKwh(),
+                p.getDayaWatt(),
+                pengguna.getBatasDayaBesar()
+            ));
+        }
+
         daftarPeralatan = baru;
     }
 

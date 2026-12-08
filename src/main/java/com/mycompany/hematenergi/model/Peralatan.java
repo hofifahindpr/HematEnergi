@@ -2,7 +2,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-package com.mycompany.hematenergi;
+package com.mycompany.hematenergi.model;
 
 /**
  *
@@ -20,16 +20,38 @@ public class Peralatan {
     private int dayaWatt;
 
     public Peralatan(String namaPeralatan, double pemakaianKwh, int dayaWatt) {
+        if (namaPeralatan == null || namaPeralatan.trim().isEmpty()) {
+            throw new IllegalArgumentException("Nama peralatan tidak boleh kosong.");
+        }
+
+        if (!Double.isFinite(pemakaianKwh) || pemakaianKwh <= 0) {
+            throw new IllegalArgumentException("Pemakaian kWh harus lebih dari 0.");
+        }
+
+        if (dayaWatt <= 0) {
+            throw new IllegalArgumentException("Daya watt harus lebih dari 0.");
+        }
+
         this.namaPeralatan = namaPeralatan;
         this.pemakaianKwh = pemakaianKwh;
         this.dayaWatt = dayaWatt;
     }
 
     // Memilih jenis (biasa / daya besar) berdasarkan daya
-    public static Peralatan buat(String nama, double pemakaianKwh, int dayaWatt, int batasDayaBesar) {
+    public static Peralatan buat(
+            String nama,
+            double pemakaianKwh,
+            int dayaWatt,
+            int batasDayaBesar) {
+
+        if (batasDayaBesar <= 0) {
+            throw new IllegalArgumentException("Batas daya harus lebih dari 0.");
+        }
+
         if (dayaWatt >= batasDayaBesar) {
             return new PeralatanDayaBesar(nama, pemakaianKwh, dayaWatt);
         }
+
         return new Peralatan(nama, pemakaianKwh, dayaWatt);
     }
 
@@ -47,9 +69,11 @@ public class Peralatan {
     }
 
     public void setPemakaianKwh(double pemakaianKwh) {
-        if (pemakaianKwh > 0) {
-            this.pemakaianKwh = pemakaianKwh;
+        if (!Double.isFinite(pemakaianKwh) || pemakaianKwh <= 0) {
+            throw new IllegalArgumentException("Pemakaian kWh harus lebih dari 0.");
         }
+
+        this.pemakaianKwh = pemakaianKwh;
     }
     
     public int getDayaWatt() {
@@ -57,10 +81,12 @@ public class Peralatan {
     }
 
     public void setDayaWatt(int dayaWatt) {
-        if (dayaWatt > 0) {
-            this.dayaWatt = dayaWatt;
+        if (dayaWatt <= 0) {
+            throw new IllegalArgumentException("Daya watt harus lebih dari 0.");
         }
-    }    
+
+        this.dayaWatt = dayaWatt;
+    }  
 
     // Method ini akan di-override oleh subclass
     public String getKategori() {

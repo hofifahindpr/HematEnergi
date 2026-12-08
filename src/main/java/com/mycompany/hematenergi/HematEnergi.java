@@ -9,6 +9,9 @@ package com.mycompany.hematenergi;
  * @author Hofifah
  */
 
+import com.mycompany.hematenergi.model.CatatanListrik;
+import com.mycompany.hematenergi.model.Peralatan;
+import com.mycompany.hematenergi.model.Pengguna;
 import java.util.Scanner;
 
 public class HematEnergi {
