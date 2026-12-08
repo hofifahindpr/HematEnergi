@@ -4,6 +4,7 @@
  */
 package com.mycompany.hematenergi;
 
+import java.io.IOException;
 import java.util.function.Function;
 import javafx.application.Application;
 import javafx.beans.property.SimpleStringProperty;
@@ -16,6 +17,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -31,15 +33,17 @@ import javafx.stage.Stage;
 
 public class HematEnergiGUI extends Application {
 
-    // Patokan: daya sama atau lebih dari ini dianggap peralatan daya besar
-    private static final int BATAS_DAYA_BESAR = 500;
+    private static final int MIN_PANJANG_PASSWORD = 6;
+    private static final int MAX_PANJANG_USERNAME = 30;
 
-    // Object dari base code terminal. null sampai pengguna disimpan
+    private Stage stage;
+
+    // Data pengguna yang sedang login. null kalau belum login
     private CatatanListrik catatan;
 
     // Komponen yang perlu diakses dari banyak method
-    private TextField namaPenggunaField;
     private TextField tarifField;
+    private TextField batasField;
     private TextField namaAlatField;
     private TextField dayaField;
     private TextField kwhField;
@@ -51,41 +55,262 @@ public class HematEnergiGUI extends Application {
     private Label totalLabel;
     private Label statusLabel;
 
-    // ===================== TAHAP 1: DESAIN ANTARMUKA =====================
-        @Override
+    @Override
     public void start(Stage stage) {
-        // --- Header ---
+        this.stage = stage;
+        stage.setTitle("HematEnergi");
+        stage.setMinWidth(1000);
+        stage.setMinHeight(560);
+        tampilkanLogin();
+        stage.show();
+    }
+
+    // ===================== LOGIN / DAFTAR / LOGOUT =====================
+    // Membuat header hijau. "kanan" (boleh null) ditaruh di sisi kanan
+    private HBox buatHeader(javafx.scene.Node kanan) {
         Label judul = new Label("HematEnergi");
         judul.getStyleClass().add("judul");
         Label subjudul = new Label("Pencatatan & Estimasi Listrik Rumah Tangga");
         subjudul.getStyleClass().add("subjudul");
-        VBox header = new VBox(2, judul, subjudul);
+        Region pengisi = new Region();
+        HBox.setHgrow(pengisi, Priority.ALWAYS);
+        HBox header = new HBox(new VBox(2, judul, subjudul), pengisi);
+        if (kanan != null) {
+            header.getChildren().add(kanan);
+        }
+        header.setAlignment(Pos.CENTER_LEFT);
         header.getStyleClass().add("header");
+        return header;
+    }
 
-        // --- Kartu 1: data pengguna ---
-        namaPenggunaField = new TextField();
-        namaPenggunaField.setPromptText("Kirara");
-        namaPenggunaField.setPrefWidth(200);
-        tarifField = new TextField();
+    private void pasangScene(VBox root) {
+        root.getStyleClass().add("root-app");
+        Scene scene = new Scene(root, 1100, 660);
+        scene.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
+        stage.setScene(scene);
+    }
+
+    // Layar masuk / daftar. Satu kartu, mode diganti lewat tombol di bawahnya
+    private void tampilkanLogin() {
+        catatan = null;
+
+        TextField usernameField = new TextField();
+        usernameField.setPromptText("Username");
+        usernameField.setPrefWidth(240);
+        PasswordField passwordField = new PasswordField();
+        passwordField.setPromptText("Password");
+        PasswordField ulangField = new PasswordField();
+        ulangField.setPromptText("Ulangi password");
+        TextField tarifBaruField = new TextField();
+        tarifBaruField.setPromptText("1500");
+        TextField batasBaruField = new TextField();
+        batasBaruField.setText(String.valueOf(Peralatan.BATAS_DAYA_BESAR));
+
+        Label judulKartu = new Label();
+        judulKartu.getStyleClass().add("bagian");
+        Button aksiButton = new Button();
+        aksiButton.getStyleClass().add("tombol-utama");
+        aksiButton.setMaxWidth(Double.MAX_VALUE);
+        aksiButton.setDefaultButton(true);
+        Button modeButton = new Button();
+        modeButton.getStyleClass().add("tombol-link");
+
+        GridPane form = new GridPane();
+        form.setHgap(10);
+        form.setVgap(8);
+        Label ulangLabel = new Label("Ulangi password");
+        Label tarifLabel = new Label("Tarif per kWh (Rp)");
+        Label batasLabel = new Label("Batas daya besar (Watt)");
+        form.add(new Label("Username"), 0, 0);
+        form.add(usernameField, 1, 0);
+        form.add(new Label("Password"), 0, 1);
+        form.add(passwordField, 1, 1);
+        form.add(ulangLabel, 0, 2);
+        form.add(ulangField, 1, 2);
+        form.add(tarifLabel, 0, 3);
+        form.add(tarifBaruField, 1, 3);
+        form.add(batasLabel, 0, 4);
+        form.add(batasBaruField, 1, 4);
+
+        javafx.scene.Node[] khususDaftar = {ulangLabel, ulangField, tarifLabel,
+            tarifBaruField, batasLabel, batasBaruField};
+        boolean[] daftar = {false};
+        Runnable aturMode = () -> {
+            for (javafx.scene.Node n : khususDaftar) {
+                n.setVisible(daftar[0]);
+                n.setManaged(daftar[0]);
+            }
+            judulKartu.setText(daftar[0] ? "Buat Akun Baru" : "Masuk");
+            aksiButton.setText(daftar[0] ? "Daftar" : "Masuk");
+            modeButton.setText(daftar[0] ? "Sudah punya akun? Masuk" : "Belum punya akun? Daftar");
+        };
+        aturMode.run();
+        modeButton.setOnAction(e -> {
+            daftar[0] = !daftar[0];
+            aturMode.run();
+        });
+        aksiButton.setOnAction(e -> {
+            if (daftar[0]) {
+                prosesDaftar(usernameField, passwordField, ulangField, tarifBaruField, batasBaruField);
+            } else {
+                prosesMasuk(usernameField, passwordField);
+            }
+        });
+
+        VBox kartu = new VBox(12, judulKartu, form, aksiButton, modeButton);
+        kartu.getStyleClass().add("kartu");
+        kartu.setMaxWidth(420);
+        kartu.setPadding(new Insets(22));
+
+        VBox tengah = new VBox(kartu);
+        tengah.setAlignment(Pos.CENTER);
+        VBox.setVgrow(tengah, Priority.ALWAYS);
+
+        VBox root = new VBox(buatHeader(null), tengah);
+        pasangScene(root);
+        usernameField.requestFocus();
+    }
+
+    private void prosesMasuk(TextField usernameField, PasswordField passwordField) {
+        String username = usernameField.getText().trim();
+        String password = passwordField.getText();
+        if (username.isEmpty() || password.isEmpty()) {
+            tampilkanAlert(Alert.AlertType.WARNING, "Kolom kosong", "Username dan password harus diisi.");
+            return;
+        }
+        try {
+            CatatanListrik dimuat = PenyimpananData.muat(username);
+            // Pesan sengaja sama untuk username salah dan password salah
+            if (dimuat == null || !dimuat.getPengguna().cekPassword(password)) {
+                tampilkanAlert(Alert.AlertType.ERROR, "Gagal masuk", "Username atau password salah.");
+                passwordField.clear();
+                return;
+            }
+            catatan = dimuat;
+        } catch (IOException ex) {
+            tampilkanAlert(Alert.AlertType.ERROR, "Gagal membaca data", ex.getMessage());
+            return;
+        }
+        tampilkanUtama();
+    }
+
+    private void prosesDaftar(TextField usernameField, PasswordField passwordField,
+            PasswordField ulangField, TextField tarifBaruField, TextField batasBaruField) {
+        String username = usernameField.getText().trim();
+        if (username.isEmpty()) {
+            tampilkanAlert(Alert.AlertType.WARNING, "Kolom kosong", "Username belum diisi.");
+            return;
+        }
+        if (username.length() > MAX_PANJANG_USERNAME) {
+            tampilkanAlert(Alert.AlertType.WARNING, "Username terlalu panjang",
+                    "Username maksimal " + MAX_PANJANG_USERNAME + " karakter.");
+            return;
+        }
+        if (passwordField.getText().length() < MIN_PANJANG_PASSWORD) {
+            tampilkanAlert(Alert.AlertType.WARNING, "Password terlalu pendek",
+                    "Password minimal " + MIN_PANJANG_PASSWORD + " karakter.");
+            return;
+        }
+        if (!passwordField.getText().equals(ulangField.getText())) {
+            tampilkanAlert(Alert.AlertType.WARNING, "Password tidak sama",
+                    "Password dan ulangi password harus sama.");
+            return;
+        }
+        double tarif = ambilAngka(tarifBaruField, "Tarif per kWh");
+        if (tarif < 0) {
+            return;
+        }
+        int batas = ambilBatas(batasBaruField);
+        if (batas < 0) {
+            return;
+        }
+        if (PenyimpananData.adaAkun(username)) {
+            tampilkanAlert(Alert.AlertType.WARNING, "Username dipakai",
+                    "Username \"" + username + "\" sudah terdaftar. Pilih username lain.");
+            return;
+        }
+
+        CatatanListrik baru = new CatatanListrik(new Pengguna(username, tarif, passwordField.getText()));
+        baru.getPengguna().setBatasDayaBesar(batas);
+        try {
+            PenyimpananData.simpan(baru);
+        } catch (IOException ex) {
+            tampilkanAlert(Alert.AlertType.ERROR, "Gagal menyimpan akun", ex.getMessage());
+            return;
+        }
+        catatan = baru;
+        tampilkanUtama();
+    }
+
+    // Data sudah tersimpan tiap perubahan, jadi keluar cukup kembali ke layar login
+    private void keluar() {
+        dataTabel.clear();
+        tampilkanLogin();
+    }
+
+    // Menyimpan data pengguna yang sedang login ke file
+    private boolean simpanKeFile() {
+        try {
+            PenyimpananData.simpan(catatan);
+            return true;
+        } catch (IOException ex) {
+            tampilkanAlert(Alert.AlertType.ERROR, "Gagal menyimpan data",
+                    "Perubahan belum tersimpan ke file:\n" + ex.getMessage());
+            return false;
+        }
+    }
+
+    // Batas daya besar harus bilangan bulat > 0. Mengembalikan -1 jika tidak valid
+    private int ambilBatas(TextField field) {
+        double angka = ambilAngka(field, "Batas daya besar");
+        if (angka < 0) {
+            return -1;
+        }
+        if (angka != Math.floor(angka) || angka > Integer.MAX_VALUE) {
+            tampilkanAlert(Alert.AlertType.WARNING, "Angka tidak valid",
+                    "Batas daya besar harus bilangan bulat. Contoh: 500");
+            return -1;
+        }
+        return (int) angka;
+    }
+
+    // ===================== TAHAP 1: DESAIN ANTARMUKA =====================
+    private void tampilkanUtama() {
+        // --- Header: nama pengguna + tombol keluar ---
+        Label halo = new Label("Halo, " + catatan.getPengguna().getNama());
+        halo.getStyleClass().add("subjudul");
+        Button keluarButton = new Button("Keluar / Ganti Akun");
+        keluarButton.getStyleClass().add("tombol-keluar");
+        keluarButton.setOnAction(e -> keluar());
+        HBox kanan = new HBox(12, halo, keluarButton);
+        kanan.setAlignment(Pos.CENTER_RIGHT);
+        HBox header = buatHeader(kanan);
+
+        // --- Kartu 1: pengaturan (username tetap, tarif dan batas bisa diubah) ---
+        tarifField = new TextField(formatAngka(catatan.getPengguna().getTarifPerKwh()));
         tarifField.setPromptText("1500");
         tarifField.setPrefWidth(200);
-        Button simpanButton = new Button("Simpan Pengguna");
+        batasField = new TextField(String.valueOf(catatan.getPengguna().getBatasDayaBesar()));
+        batasField.setPromptText("500");
+        batasField.setPrefWidth(200);
+        Button simpanButton = new Button("Simpan Pengaturan");
         simpanButton.getStyleClass().add("tombol-utama");
 
         GridPane formPengguna = new GridPane();
         formPengguna.setHgap(10);
         formPengguna.setVgap(8);
-        formPengguna.add(new Label("Nama pengguna"), 0, 0);
-        formPengguna.add(namaPenggunaField, 1, 0);
-        formPengguna.add(new Label("Tarif per kWh (Rp)"), 0, 1);
-        formPengguna.add(tarifField, 1, 1);
+        formPengguna.add(new Label("Tarif per kWh (Rp)"), 0, 0);
+        formPengguna.add(tarifField, 1, 0);
+        formPengguna.add(new Label("Batas daya besar (Watt)"), 0, 1);
+        formPengguna.add(batasField, 1, 1);
         formPengguna.add(simpanButton, 1, 2);
 
-        statusLabel = new Label("Isi data pengguna lalu klik Simpan Pengguna.");
+        statusLabel = new Label();
         statusLabel.getStyleClass().add("status");
         statusLabel.setWrapText(true);
+        perbaruiStatus();
 
-        VBox kartuPengguna = new VBox(10, buatJudulBagian("1. Data Pengguna"), formPengguna, statusLabel);
+        VBox kartuPengguna = new VBox(10, buatJudulBagian("1. Pengaturan"), formPengguna, statusLabel);
         kartuPengguna.getStyleClass().add("kartu");
 
         // --- Kartu 2: tambah peralatan ---
@@ -122,6 +347,7 @@ public class HematEnergiGUI extends Application {
 
         // --- Kartu 3: tabel riwayat ---
         // Baris atas: kotak cari (kiri) dan jumlah data (kanan)
+        hasilCari.setPredicate(p -> true);
         cariField = new TextField();
         cariField.setPromptText("Cari peralatan");
         cariField.getStyleClass().add("kotak-cari");
@@ -250,7 +476,7 @@ public class HematEnergiGUI extends Application {
         HBox.setHgrow(kartuRiwayat, Priority.ALWAYS);
         
         // ===================== TAHAP 2: EVENT HANDLING =====================
-        simpanButton.setOnAction(e -> simpanPengguna());
+        simpanButton.setOnAction(e -> simpanPengaturan());
         tambahButton.setOnAction(e -> tambahData());
 
         // --- Susun semuanya: kiri form, kanan tabel ---
@@ -259,17 +485,19 @@ public class HematEnergiGUI extends Application {
         VBox.setVgrow(isi, Priority.ALWAYS);
 
         VBox root = new VBox(header, isi);
-        root.getStyleClass().add("root-app");
+        pasangScene(root);
+        perbaruiTampilan();
+    }
 
-        Scene scene = new Scene(root, 1100, 660);
-        scene.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
+    // Angka tanpa ".0" di belakang kalau bulat (1500.0 -> 1500)
+    private static String formatAngka(double angka) {
+        return angka == Math.floor(angka) ? String.valueOf((long) angka) : String.valueOf(angka);
+    }
 
-        stage.setTitle("HematEnergi");
-        stage.setScene(scene);
-        stage.setMinWidth(1000);
-        stage.setMinHeight(560);
-        perbaruiJumlah();
-        stage.show();
+    private void perbaruiStatus() {
+        Pengguna u = catatan.getPengguna();
+        statusLabel.setText("Tarif: " + Peralatan.formatRupiah(u.getTarifPerKwh()) + " per kWh\n"
+                + "Daya besar: mulai " + u.getBatasDayaBesar() + " Watt");
     }
 
     // Membuat label judul untuk tiap bagian
@@ -304,35 +532,26 @@ public class HematEnergiGUI extends Application {
         jumlahLabel.setText("Menampilkan " + hasilCari.size() + " dari " + dataTabel.size() + " data");
     }
 
-    // Menyimpan pengguna dan membuat object CatatanListrik
-    private void simpanPengguna() {
-        String nama = namaPenggunaField.getText().trim();
-        if (nama.isEmpty()) {
-            tampilkanAlert(Alert.AlertType.WARNING, "Kolom kosong", "Nama pengguna belum diisi.");
-            return;
-        }
+    // Menyimpan tarif dan batas daya besar. Jenis semua peralatan ikut dihitung ulang
+    private void simpanPengaturan() {
         double tarif = ambilAngka(tarifField, "Tarif per kWh");
         if (tarif < 0) {
             return; // alert sudah muncul dari ambilAngka
         }
-
-        if (catatan == null) {
-            catatan = new CatatanListrik(new Pengguna(nama, tarif));
-        } else {
-            catatan.getPengguna().setNama(nama);
-            catatan.getPengguna().setTarifPerKwh(tarif);
+        int batas = ambilBatas(batasField);
+        if (batas < 0) {
+            return;
         }
-        statusLabel.setText("Pengguna: " + nama + " | Tarif: " + Peralatan.formatRupiah(tarif) + " per kWh");
-        perbaruiTampilan();
+        catatan.getPengguna().setTarifPerKwh(tarif);
+        catatan.ubahBatasDayaBesar(batas);
+        if (simpanKeFile()) {
+            perbaruiStatus();
+            perbaruiTampilan();
+        }
     }
 
     // Menambah satu data pemakaian (inheritance dipakai di sini)
     private void tambahData() {
-        if (catatan == null) {
-            tampilkanAlert(Alert.AlertType.WARNING, "Pengguna belum disimpan",
-                    "Isi nama dan tarif, lalu klik Simpan Pengguna terlebih dahulu.");
-            return;
-        }
         String nama = namaAlatField.getText().trim();
         if (nama.isEmpty()) {
             tampilkanAlert(Alert.AlertType.WARNING, "Kolom kosong", "Nama peralatan belum diisi.");
@@ -347,14 +566,10 @@ public class HematEnergiGUI extends Application {
             return;
         }
 
-        int watt = (int) daya;
-        Peralatan peralatan;
-        if (watt >= BATAS_DAYA_BESAR) {
-            peralatan = new PeralatanDayaBesar(nama, kwh, watt);
-        } else {
-            peralatan = new Peralatan(nama, kwh, watt);
-        }
+        Peralatan peralatan = Peralatan.buat(nama, kwh, (int) daya,
+                catatan.getPengguna().getBatasDayaBesar());
         catatan.tambahPeralatan(peralatan);
+        simpanKeFile();
 
         double biaya = peralatan.hitungBiaya(catatan.getPengguna().getTarifPerKwh());
         tampilkanAlert(Alert.AlertType.INFORMATION, "Data berhasil ditambahkan",
@@ -378,6 +593,7 @@ public class HematEnergiGUI extends Application {
         if (jawaban.isPresent() && jawaban.get() == ButtonType.OK) {
             // nomor data = posisi di daftar asli + 1 (tetap benar walau sedang dicari)
             catatan.hapusPeralatan(dataTabel.indexOf(p) + 1);
+            simpanKeFile();
             perbaruiTampilan();
         }
     }    

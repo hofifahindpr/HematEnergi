@@ -11,6 +11,9 @@ package com.mycompany.hematenergi;
 import java.util.Locale;
 
 public class Peralatan {
+    // Patokan: daya sama atau lebih dari ini dianggap peralatan daya besar
+    public static final int BATAS_DAYA_BESAR = 500;
+
     // Encapsulation: atribut dibuat private
     private String namaPeralatan;
     private double pemakaianKwh;
@@ -20,6 +23,14 @@ public class Peralatan {
         this.namaPeralatan = namaPeralatan;
         this.pemakaianKwh = pemakaianKwh;
         this.dayaWatt = dayaWatt;
+    }
+
+    // Memilih jenis (biasa / daya besar) berdasarkan daya
+    public static Peralatan buat(String nama, double pemakaianKwh, int dayaWatt, int batasDayaBesar) {
+        if (dayaWatt >= batasDayaBesar) {
+            return new PeralatanDayaBesar(nama, pemakaianKwh, dayaWatt);
+        }
+        return new Peralatan(nama, pemakaianKwh, dayaWatt);
     }
 
     // Getter dan setter

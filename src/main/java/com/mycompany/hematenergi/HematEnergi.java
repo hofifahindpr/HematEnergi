@@ -13,9 +13,6 @@ import java.util.Scanner;
 
 public class HematEnergi {
     
-    // Patokan: daya sama atau lebih dari ini dianggap peralatan daya besar
-    private static final int BATAS_DAYA_BESAR = 500;
-
     // Membaca teks, diulang sampai pengguna tidak mengosongkan input
     private static String bacaTeks(Scanner input, String pesan) {
         String teks = "";
@@ -54,12 +51,8 @@ public class HematEnergi {
         double kwh = bacaAngka(input, "Pemakaian listrik (kWh) : ");
 
         // Program yang menentukan jenisnya berdasarkan daya
-        Peralatan peralatan;
-        if (watt >= BATAS_DAYA_BESAR) {
-            peralatan = new PeralatanDayaBesar(nama, kwh, watt);
-        } else {
-            peralatan = new Peralatan(nama, kwh, watt);  
-        }
+        Peralatan peralatan = Peralatan.buat(nama, kwh, watt,
+                catatan.getPengguna().getBatasDayaBesar());
 
         catatan.tambahPeralatan(peralatan);
 

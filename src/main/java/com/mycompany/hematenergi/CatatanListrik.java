@@ -41,6 +41,17 @@ public class CatatanListrik {
         return true;
     }
 
+    // Mengubah batas daya besar, lalu menentukan ulang jenis semua peralatan
+    public void ubahBatasDayaBesar(int batas) {
+        pengguna.setBatasDayaBesar(batas);
+        ArrayList<Peralatan> baru = new ArrayList<>();
+        for (Peralatan p : daftarPeralatan) {
+            baru.add(Peralatan.buat(p.getNamaPeralatan(), p.getPemakaianKwh(),
+                    p.getDayaWatt(), pengguna.getBatasDayaBesar()));
+        }
+        daftarPeralatan = baru;
+    }
+
     public double hitungTotalKwh() {
         double total = 0;
         for (Peralatan p : daftarPeralatan) {
